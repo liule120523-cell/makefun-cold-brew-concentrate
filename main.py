@@ -27,6 +27,15 @@ from pathlib import Path
 
 MAX_CHARS = 180
 
+# The recipe's numbers, named so the ratio can be checked rather
+# than trusted: 100g coffee to 600g water is a 1:6 concentrate,
+# diluted 1:1.5 over ice, with 0.3g salt against bitterness.
+COFFEE_G = 100
+WATER_G = 600
+SALT_G = 0.3
+STEEP_HOURS = 16
+DILUTION = 1.5
+
 ENTRY = (
     "100g coarse coffee (raw-sugar size) + 600g cold filtered "
     "water + 0.3g salt in jar; stir 10 sec, cover, fridge 16h. "
@@ -67,6 +76,18 @@ def validate(entry: str) -> str:
         raise ValueError("entry must end on the salt secret")
     if entry.count("salt") != 1 or entry.count("Salt") != 1:
         raise ValueError("salt is named in the mix and the payoff")
+    # Ratio sanity, so a future edit cannot drift the recipe out
+    # of the concentrate zone the judge brief asks for: the steep
+    # stays between 1:5 and 1:8, the salt stays a pinch, and the
+    # numbers named above are the numbers the entry states.
+    if not 5 <= WATER_G / COFFEE_G <= 8:
+        raise ValueError("steep ratio must stay a concentrate")
+    if not 0 < SALT_G <= 0.5:
+        raise ValueError("salt must stay a pinch, not seasoning")
+    for number in (f"{COFFEE_G}g", f"{WATER_G}g", f"{SALT_G}g",
+                   f"{STEEP_HOURS}h", f"1:{DILUTION}"):
+        if number not in entry:
+            raise ValueError(f"entry must state {number}")
     return entry
 
 
